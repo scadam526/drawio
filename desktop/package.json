@@ -1,0 +1,83 @@
+{
+  "name": "drawio-personal-desktop",
+  "version": "33.0.3",
+  "description": "Windows desktop Electron wrapper for personal draw.io fork",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "start:dev": "electron . --dev",
+    "build:win": "electron-builder --win",
+    "build:win:portable": "electron-builder --win portable",
+    "build:win:nsis": "electron-builder --win nsis",
+    "build:win:dir": "electron-builder --win --dir"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.shawncadams.drawio.personal",
+    "productName": "Drawio Personal",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "fs-shim.js",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../src/main/webapp",
+        "to": "webapp",
+        "filter": [
+          "**/*",
+          "!WEB-INF/**",
+          "!META-INF/**",
+          "!js/diagramly/**",
+          "!js/grapheditor/**",
+          "!mxgraph/src/**",
+          "!js/integrate.min.js",
+          "!js/viewer.min.js",
+          "!js/viewer-static.min.js"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "../src/main/webapp/images/icon-512.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "artifactName": "${productName}-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "${productName}-${version}-portable.${ext}"
+    },
+    "fileAssociations": [
+      {
+        "ext": "drawio",
+        "name": "Draw.io Diagram",
+        "description": "Draw.io Diagram File"
+      }
+    ]
+  }
+}

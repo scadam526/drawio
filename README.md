@@ -68,6 +68,26 @@ git commit -m "chore: record upstream base <NEW_RELEASE_TAG>"
 git push --force-with-lease origin dev
 ```
 
+### Windows Desktop App (Electron)
+
+A self-contained Electron wrapper lives in [`desktop/`](desktop/) so you can run the app on Windows or package it as `.exe` installers/portables without modifying upstream draw.io source files.
+
+```powershell
+cd desktop
+npm.cmd install
+
+# Run from source (uses prebuilt app.min.js)
+npm.cmd start
+
+# Run in dev mode (?dev=1, loads unminified JS sources)
+npm.cmd run start:dev
+
+# Build Windows .exe artifacts (NSIS installer + portable exe)
+npm.cmd run build:win
+```
+
+Individual build targets are also available: `npm.cmd run build:win:portable`, `npm.cmd run build:win:nsis`, and `npm.cmd run build:win:dir`. Built executables are written to `desktop/dist/`.
+
 ---
 
 ## About
