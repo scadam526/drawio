@@ -1,5 +1,75 @@
 # draw.io
 
+## Personal Fork & Upstream Rebase Workflow
+
+This repository tracks which upstream `jgraph/drawio` release it is based on so you can keep local changes in your personal GitHub repo and rebase onto new releases as they come out.
+
+### How It Works
+
+- **Base release tracking:** [`src/main/webapp/upstream-version.json`](src/main/webapp/upstream-version.json) records the upstream repository, release tag, version, commit, and update date.
+- **Startup update check:** [`src/main/webapp/js/upstream-check.js`](src/main/webapp/js/upstream-check.js) runs automatically when `src/main/webapp/index.html` loads (skipped in `embed`/`client`/`lightbox` modes and on `file://`). It checks GitHub's latest release for `jgraph/drawio` and displays a dismissible prompt in the bottom-right corner when a newer release is available.
+- **Rebase helper:** [`scripts/rebase-upstream.mjs`](scripts/rebase-upstream.mjs) fetches `upstream`, rebases your current branch onto the latest upstream release tag, and updates `src/main/webapp/upstream-version.json`.
+
+### 1. One-Time Git Remote Setup
+
+Point `origin` to your personal GitHub repository and keep `upstream` pointing at `jgraph/drawio`:
+
+```bash
+# Rename the original jgraph/drawio remote to upstream
+git remote rename origin upstream
+
+# Add your personal GitHub repository as origin
+git remote add origin https://github.com/<YOUR_USERNAME>/<YOUR_REPO>.git
+
+# Push your current branch to your personal repo
+git push -u origin dev
+```
+
+*(If `origin` already points to your personal repo, just run `git remote add upstream https://github.com/jgraph/drawio.git`.)*
+
+### 2. Check for Upstream Releases
+
+When you open the web app, it checks automatically. You can also check from the command line:
+
+```bash
+node scripts/rebase-upstream.mjs --check
+```
+
+### 3. Rebase onto a New Upstream Release
+
+Make sure your working tree is clean, then run:
+
+```bash
+node scripts/rebase-upstream.mjs
+```
+
+To rebase onto a specific tag or branch (for example `upstream/dev`):
+
+```bash
+node scripts/rebase-upstream.mjs --target v33.1.0
+```
+
+If conflicts occur during rebase, resolve them, run `git add <files> && git rebase --continue`, and update `src/main/webapp/upstream-version.json` to the new release tag.
+
+After a successful rebase, push your updated branch to your personal repo:
+
+```bash
+git push --force-with-lease origin dev
+```
+
+### 4. Manual Rebase (Without the Script)
+
+```bash
+git fetch upstream --tags
+git rebase <NEW_RELEASE_TAG>
+# Update src/main/webapp/upstream-version.json with the new baseTag/baseVersion/baseCommit/updatedAt
+git add src/main/webapp/upstream-version.json
+git commit -m "chore: record upstream base <NEW_RELEASE_TAG>"
+git push --force-with-lease origin dev
+```
+
+---
+
 ## About
 
 draw.io is a configurable diagramming and whiteboarding application, jointly owned and developed by draw.io Ltd (previously named JGraph) and draw.io AG. We also run a production deployment at https://app.diagrams.net.
