@@ -68,25 +68,81 @@ git commit -m "chore: record upstream base <NEW_RELEASE_TAG>"
 git push --force-with-lease origin dev
 ```
 
-### Windows Desktop App (Electron)
+## Fresh Clone, Dependencies & Windows Electron Build
 
 A self-contained Electron wrapper lives in [`desktop/`](desktop/) so you can run the app on Windows or package it as `.exe` installers/portables without modifying upstream draw.io source files.
 
+### Prerequisites
+
+- **Git**
+- **Node.js (20+ LTS) and npm** — required for [`scripts/rebase-upstream.mjs`](scripts/rebase-upstream.mjs), running a local web server, and installing/building the Electron wrapper.
+- *(Optional)* **Java JDK + Apache Ant** — only required if you edit core draw.io source JS under `src/main/webapp/js/diagramly/` or `src/main/webapp/js/grapheditor/` and need to rebuild `src/main/webapp/js/*.min.js` via [`etc/build/build.xml`](etc/build/build.xml). Not required for running or building the Electron `.exe` from the prebuilt bundles.
+
+### 1. Clone & Restore Remotes
+
+```powershell
+git clone https://github.com/scadam526/drawio.git
+cd drawio
+git remote add upstream https://github.com/jgraph/drawio.git
+git fetch upstream --tags
+```
+
+### 2. Rehydrate Dependencies
+
+The web app (`src/main/webapp/`) ships prebuilt `*.min.js` bundles and requires no install step. The Electron wrapper's `desktop/node_modules/` and `desktop/dist/` directories are gitignored, so restore them from `desktop/package-lock.json`:
+
 ```powershell
 cd desktop
-npm.cmd install
+npm.cmd ci
+```
 
-# Run from source (uses prebuilt app.min.js)
+*(In Windows PowerShell, `npm.cmd`/`npx.cmd` avoids script execution policy blocks on `npm.ps1`. Standard `npm ci` or `npm install` also work in shells where scripts are enabled.)*
+
+### 3. Run Locally
+
+**Electron desktop app** (from `desktop/`):
+
+```powershell
+# Run using prebuilt app.min.js
 npm.cmd start
 
 # Run in dev mode (?dev=1, loads unminified JS sources)
 npm.cmd run start:dev
-
-# Build Windows .exe artifacts (NSIS installer + portable exe)
-npm.cmd run build:win
 ```
 
-Individual build targets are also available: `npm.cmd run build:win:portable`, `npm.cmd run build:win:nsis`, and `npm.cmd run build:win:dir`. Built executables are written to `desktop/dist/`.
+*(If launching from an IDE shell that sets `ELECTRON_RUN_AS_NODE=1`, clear it first with `Remove-Item Env:ELECTRON_RUN_AS_NODE -ErrorAction SilentlyContinue`.)*
+
+**Browser-only web app** (from repo root, no `desktop/` install required):
+
+```powershell
+npx.cmd http-server src/main/webapp -p 8080 -c-1
+```
+
+Then open `http://localhost:8080/index.html` (or add `?offline=1` for local-only mode / `?dev=1` for unminified sources).
+
+### 4. Build the Windows `.exe` (Electron)
+
+From `desktop/` (requires internet access on first build so `electron-builder` can download and cache Electron and NSIS tooling):
+
+```powershell
+# Build both NSIS installer and portable .exe
+npm.cmd run build:win
+
+# Individual targets
+npm.cmd run build:win:portable   # standalone portable .exe only
+npm.cmd run build:win:nsis       # NSIS installer .exe only
+npm.cmd run build:win:dir        # unpacked app dir (desktop/dist/win-unpacked/) for quick testing
+```
+
+Generated artifacts in `desktop/dist/`:
+
+- `Drawio Personal-Setup-<version>.exe` — NSIS installer (with `.drawio` file association and Desktop/Start Menu shortcuts)
+- `Drawio Personal-<version>-portable.exe` — single-file portable executable
+- `win-unpacked/Drawio Personal.exe` — unpacked executable
+
+**Notes:**
+- Builds are unsigned because no code-signing certificate is configured, so Windows SmartScreen may warn on first run.
+- Changes to `desktop/*` or standalone scripts loaded directly by [`src/main/webapp/index.html`](src/main/webapp/index.html) (such as [`upstream-check.js`](src/main/webapp/js/upstream-check.js)) take effect on rebuild without Ant. If you edit core draw.io JS files under `src/main/webapp/js/diagramly/` or `src/main/webapp/js/grapheditor/`, rebuild `app.min.js` first with `ant -f etc/build/build.xml app`.
 
 ---
 
